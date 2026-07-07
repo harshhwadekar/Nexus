@@ -3,6 +3,9 @@ from flask_cors import CORS
 import os
 import sys
 
+print(f"📂 Current working directory: {os.getcwd()}")
+print(f"📂 Database path: {os.path.abspath('nexus.db')}")
+print(f"📂 Database exists: {os.path.exists('nexus.db')}")
 # Add backend to path so we can import modules
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -56,10 +59,23 @@ def search():
 # API: Movie details
 @app.route('/api/movie/<int:tmdb_id>')
 def movie_details(tmdb_id):
+    from metadata import get_movie_from_db, get_movie_details, save_movie_to_db
+    
+    # First, try to get from database
     movie = get_movie_from_db(tmdb_id)
-    if movie:
-        return jsonify(movie)
-    return jsonify({'error': 'Movie not found'}), 404
+    
+    # If not in database, fetch from TMDB and save
+    if not movie:
+        print(f"🔄 Movie {tmdb_id} not in DB, fetching from TMDB...")
+        movie_data = get_movie_details(tmdb_id)
+        if movie_data:
+            save_movie_to_db(movie_data)
+            movie = get_movie_from_db(tmdb_id)
+            print(f"✅ Saved and retrieved: {movie['title']}")
+        else:
+            return jsonify({'error': 'Movie not found on TMDB'}), 404
+    
+    return jsonify(movie)
 
 # API: Movie page (frontend)
 @app.route('/movie/<int:tmdb_id>')

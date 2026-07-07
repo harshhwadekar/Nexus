@@ -72,6 +72,19 @@ def get_movie_from_db(tmdb_id):
         return dict(movie)
     return None
 
+def get_movie_details(tmdb_id):
+    """Get full movie details from TMDB by ID"""
+    url = f"{TMDB_BASE}/movie/{tmdb_id}"
+    params = {
+        "api_key": TMDB_API_KEY,
+        "language": "en-US"
+    }
+    response = requests.get(url, params=params)
+    if response.status_code != 200:
+        print(f"TMDB API error: {response.status_code}")
+        return None
+    return response.json()
+
 if __name__ == "__main__":
     print("Testing TMDB integration...")
     results = search_movie("Inception")
